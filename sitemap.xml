@@ -18,5 +18,22 @@
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
+   <url>
+    <loc>https://campusmarket-ke.github.io/about.html</loc>
+    <lastmod>2026-12-01</lastmod>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://campusmarket-ke.github.io/pricing.html</loc>
+    <lastmod>2026-12-01</lastmod>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://campusmarket-ke.github.io/help.html</loc>
+    <lastmod>2026-12-01</lastmod>
+    <priority>0.7</priority>
+  </url>
 
 </urlset>
