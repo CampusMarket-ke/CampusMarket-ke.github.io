@@ -289,6 +289,7 @@ const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:`<div c
 /* ---- Views ---- */
 async function home(){
   const feat=(await getListings({feat:1})).slice(0,4),banners=await getBanners();
+ if (!feat.length) feat = (await getListings({})).slice(0,4);
   const fl=feat.slice(0,2).map(l=>`<a class="fl" href="#/listing/${esc(l.id)}"><span class="flp">${photo(l)}</span><span><b>${KES(l.price)}</b><small>${esc(l.title)}</small></span></a>`).join('');
   const ALT={library:'Two students swapping a laptop in a campus library',hostel:'A tidy hostel room with a bed and desk',meetup:'A buyer and seller completing a payment'};
   return `<section class="hx">${img('campus',1600,'Students walking across a university campus','hbg',true)}<div class="hov"></div>
