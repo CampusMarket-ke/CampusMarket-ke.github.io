@@ -8,7 +8,6 @@
 <meta property="og:title" content="Campus Marketplace"><meta property="og:description" content="Buy and sell safely with students at your university.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#1d4ed8">
- <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#f6f8fc;--surface:#fff;--ink:#0f1b33;--mute:#5b6784;--line:#e2e8f3;--blue:#1d4ed8;--blue2:#dbe7ff;--orange:#f97316;--glass:rgba(255,255,255,.72);--r:16px;color-scheme:light}
@@ -351,29 +350,7 @@ async function loadMe(){roles=[];suspended=false;if(!sb||!user)return;try{const 
 function renderAuth(){$('#authbox').innerHTML=user
   ?`<a class="btn g" href="#/chat" aria-label="Messages">💬<span class="nt"> Messages</span>${CH.unread?`<span class="nb">${CH.unread}</span>`:''}</a> ${isStaff()?'<a class="btn g" href="#/admin">Admin</a> ':''}<button class="btn g" onclick="signOut()">Sign out</button>`
   :`<button class="btn" onclick="authModal()">Sign in</button>`}
-function sell(){location.hash='#/sell'} const TS_KEY = "0x4AAAAAAGg9w5S08aHy3CFl";
-let tsId = null, tsToken = "";
-
-function mountTurnstile(tries = 0) {
-  const box = document.getElementById("ts");
-  if (!box) return;
-  if (!window.turnstile) {
-    if (tries < 30) setTimeout(() => mountTurnstile(tries + 1), 200);
-    return;
-  }
-  tsToken = "";
-  tsId = turnstile.render(box, {
-    sitekey: TS_KEY,
-    callback: t => { tsToken = t; },
-    "expired-callback": () => { tsToken = ""; },
-    "error-callback": () => { tsToken = ""; }
-  });
-}
-
-function resetTurnstile() {
-  tsToken = "";
-  if (window.turnstile && tsId !== null) { try { turnstile.reset(tsId); } catch (e) {} }
-}
+function sell(){location.hash='#/sell'} 
 function authModal(mode='in',page=false,next='/'){
   if(page)try{sessionStorage.setItem('next',next)}catch{}
  
@@ -382,7 +359,6 @@ function authModal(mode='in',page=false,next='/'){
   ${mode==='up'?'<input class="f" name="name" placeholder="Full name" required autocomplete="name">':''}
   <input class="f" name="email" type="email" placeholder="University or personal email" required autocomplete="email">
   <input class="f" name="pw" type="password" placeholder="Password (min 8 characters)" minlength="8" required autocomplete="${mode==='in'?'current-password':'new-password'}">
-  <div id="ts" style="min-height:65px"></div>
   <div class="err" id="ae"></div><button class="btn">${mode==='in'?'Sign in':'Sign up'}</button>
   <button type="button" class="btn g" id="gg">Continue with Google</button>
   ${mode==='in'?'<a href="#" id="fp" class="meta">Forgot password?</a>':''
@@ -394,15 +370,13 @@ await sb.auth.resetPasswordForEmail(em, {
 resetTurnstile();}
   <a href="#" id="sw" class="meta">${mode==='in'?'New here? Create an account':'Have an account? Sign in'}</a></form></div>`;
   if(page){$('#app').innerHTML=html.replace('class="modal" onclick="if(event.target===this)this.remove()"','class="authpg"')}else $('#modal').innerHTML=html;
- mountTurnstile();
   $('#sw').onclick=e=>{e.preventDefault();authModal(mode==='in'?'up':'in',page,next)};
   if($('#fp'))$('#fp').onclick=async e=>{e.preventDefault();const em=$('#af').email.value;if(!em)return $('#ae').textContent='Enter your email first.';
     if(!sb)return $('#ae').textContent='Connect Supabase to enable auth.';await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});toast('Check your email for a reset link')};
   $('#gg').onclick=()=>sb?sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}):($('#ae').textContent='Connect Supabase (see CFG) to enable Google sign-in.');
   $('#af').onsubmit=async e=>{e.preventDefault();const f=e.target,err=$('#ae');err.textContent='';
     if(!sb)return err.textContent='Demo mode: add your Supabase URL and anon key to enable auth.';
-                               if (!tsToken) return err.textContent = "Please complete the security check.";
-const captchaToken = tsToken;
+                              
     const r=mode==='in'?await sb.auth.signInWithPassword({email:f.email.value,password:f.pw.value})
       :await sb.auth.signUp({email:f.email.value,password:f.pw.value,options:{data:{full_name:f.name.value},emailRedirectTo:location.origin+location.pathname}});
     if(r.error)return err.textContent=r.error.message;
