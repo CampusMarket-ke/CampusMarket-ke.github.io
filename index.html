@@ -179,6 +179,7 @@ th{color:var(--mute);font-weight:600;white-space:nowrap}tr:last-child td{border-
 .mt{display:block;font-size:.72rem;opacity:.8;text-align:right;margin-top:2px}.rc{font-style:normal;margin-left:6px}.rc.rd{color:#7dd3fc;font-weight:700}
 .cp{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:flex-end}.cp textarea{flex:1;max-height:120px;resize:none;border-radius:18px}
 @media(max-width:820px){.chat{grid-template-columns:1fr;height:calc(100vh - 110px);margin:10px 0}.hide-m{display:none}.bk{display:grid}.cl{border-right:0}.nt{display:none}}
+[hidden]{display:none!important}.ca{margin-left:auto;display:flex;gap:6px}.bnr2{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:center;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -204,7 +205,7 @@ th{color:var(--mute);font-weight:600;white-space:nowrap}tr:last-child td{border-
    <a href="/terms.html">Terms</a>
   </div>
 </div></footer>
-   
+
 <script>
 /* ---- CONFIG: paste your Supabase project values. Empty = demo mode with sample data ---- */
 const CFG={url:'https://dcigliymvztuupbonlly.supabase.co',key:'sb_publishable_bk9Izzd7s5RnSlV6HCoIQw_G6_k88Sc'};
@@ -233,7 +234,7 @@ L(10,'Laptop backpack, waterproof',1800,6,2,'new','Hall 1','Padded for up to 15.
 /* ---- Data layer ---- */
 async function getListings(f={}){
   if(sb){
-    let q=sb.from('listings').select('*, seller:profiles!seller_id(full_name,is_verified,phone)').eq('status','active');
+    let q=sb.from('listings').select('*, seller:profiles!seller_id(full_name,is_verified)').eq('status','active');
     if(f.q)q=q.textSearch('search',f.q.split(/\s+/).join(' & '));
     if(f.cat){const c=CATS.find(x=>x.slug===f.cat);if(c)q=q.eq('category_id',c.id)}
     if(f.uni)q=q.eq('university_id',+f.uni);if(f.cond)q=q.eq('condition',f.cond);
@@ -247,7 +248,7 @@ async function getListings(f={}){
   return f.sort==='price'?r.sort((a,b)=>a.price-b.price):r;
 }
 async function getListing(id){
-  if(sb){const {data}=await sb.from('listings').select('*, seller:profiles!seller_id(full_name,is_verified,phone)').eq('id',id).single();return data}
+  if(sb){const {data}=await sb.from('listings').select('*, seller:profiles!seller_id(full_name,is_verified)').eq('id',id).single();return data}
   return DEMO.find(l=>l.id===id);
 }
 
@@ -288,9 +289,7 @@ const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:`<div c
 
 /* ---- Views ---- */
 async function home(){
-let feat = (await getListings({feat:1})).slice(0,4);
-const banners = await getBanners();
-if (!feat.length) feat = (await getListings({})).slice(0,4);
+  let feat=(await getListings({feat:1})).slice(0,4);const banners=await getBanners();if(!feat.length)feat=(await getListings({})).slice(0,4);
   const fl=feat.slice(0,2).map(l=>`<a class="fl" href="#/listing/${esc(l.id)}"><span class="flp">${photo(l)}</span><span><b>${KES(l.price)}</b><small>${esc(l.title)}</small></span></a>`).join('');
   const ALT={library:'Two students swapping a laptop in a campus library',hostel:'A tidy hostel room with a bed and desk',meetup:'A buyer and seller completing a payment'};
   return `<section class="hx">${img('campus',1600,'Students walking across a university campus','hbg',true)}<div class="hov"></div>
@@ -333,7 +332,7 @@ async function detail(id){
   <div><div class="meta">${esc(catOf(l).name)} · ${esc(uniOf(l))}${l.location?' · '+esc(l.location):''}${l.hostel?' · '+esc(l.hostel):''}</div>
   <h1 style="margin:6px 0">${esc(l.title)}</h1><div class="price" style="font-size:1.8rem">${KES(l.price)}</div>
   <div class="meta">${l.negotiable?'Negotiable':'Fixed price'} · ${COND[l.condition]} · ${l.meetup?'Meet-up':''}${l.delivery?' · Delivery':''}</div>
-  <div class="acts">${wa?`<a class="btn w" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${msg}">WhatsApp seller</a>`:''}
+  <div class="acts">${sb?`<button class="btn w" onclick="contact('${esc(l.id)}','wa')">WhatsApp seller</button><button class="btn g" onclick="contact('${esc(l.id)}','tel')">Call</button>`:(wa?`<a class="btn w" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${msg}">WhatsApp seller</a>`:'')}
   <button class="btn" onclick="chat('${esc(l.id)}')">Chat</button><button class="btn g" onclick="save('${esc(l.id)}')">♡ Save</button>
   <button class="btn g" onclick="share()">Share</button></div>
   <div class="box"><b>Description</b><p>${esc(l.description)}</p></div>
@@ -416,6 +415,7 @@ function sellView(){
 }
 function initSell(){
   const f=$('#sf');if(!f)return;const E=f.elements,pv=$('#pv'),dz=$('#dz');let files=[],drag=-1,busy=false;
+  if(sb)sb.rpc('my_phone').then(r=>{if(r.data&&!E.phone.value)E.phone.value=r.data});
   const setErr=(k,m)=>{const el=f.querySelector(`[data-e="${k}"]`);if(el)el.textContent=m||'';const i=E[k];if(i&&i.setAttribute)m?i.setAttribute('aria-invalid','true'):i.removeAttribute('aria-invalid')};
   const draw=()=>{pv.innerHTML=files.map((x,i)=>`<div class="pi" draggable="true" data-i="${i}"><img src="${x.url}" alt="Photo ${i+1}" draggable="false">${i?'':'<span class="cover">Cover</span>'}<div class="pa"><button type="button" data-a="l" data-i="${i}" aria-label="Move photo ${i+1} earlier" ${i?'':'disabled'}>‹</button><button type="button" data-a="x" data-i="${i}" aria-label="Remove photo ${i+1}">×</button><button type="button" data-a="r" data-i="${i}" aria-label="Move photo ${i+1} later" ${i<files.length-1?'':'disabled'}>›</button></div></div>`).join('');$('#pc').textContent=files.length+'/'+MAXPH};
   const add=async list=>{setErr('ph');
@@ -528,7 +528,7 @@ async function adminView(sec,p){
 async function admOverview(c){
   const d7=new Date(Date.now()-7*864e5).toISOString(),d30=new Date(Date.now()-29*864e5).toISOString().slice(0,10);
   const days=[...Array(30)].map((_,i)=>new Date(Date.now()-(29-i)*864e5).toISOString().slice(0,10));
-  const cnt=(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});return (f?f(q):q).then(r=>{if(r.error)throw r.error;return r.count??0})};
+  const cnt=(t,f)=>{let q=sb.from(t).select('id',{count:'exact',head:true});return (f?f(q):q).then(r=>{if(r.error)throw r.error;return r.count??0})};
   const [users,active,pending,sold,reports,new7,su,ls,st]=await Promise.all([
     cnt('profiles'),cnt('listings',q=>q.eq('status','active')),cnt('listings',q=>q.eq('status','pending')),cnt('listings',q=>q.eq('status','sold')),
     cnt('reports',q=>q.eq('status','open')),cnt('profiles',q=>q.gte('created_at',d7)),
@@ -562,17 +562,17 @@ async function admListings(c,p){
 }
 async function admUsers(c,p){
   const q=(p.get('q')||'').trim();
-  let r=sb.from('profiles').select('id,full_name,phone,is_verified,is_suspended,created_at,course,year_of_study,bio,university_id').order('created_at',{ascending:false}).limit(100);
+  let r=sb.from('profiles').select('id,full_name,is_verified,is_suspended,created_at,course,year_of_study,bio,university_id').order('created_at',{ascending:false}).limit(100);
   if(q)r=r.ilike('full_name','%'+q.replace(/[%,_]/g,'')+'%');const {data,error}=await r;if(error)throw error;
   const rows=(data||[]).map(u=>`<tr><td><b>${esc(u.full_name||'Unnamed')}</b>${u.is_verified?' <span class="badge active">verified</span>':''}${u.is_suspended?' <span class="badge removed">suspended</span>':''}</td>
-   <td>${esc(UNIS.find(x=>x.id===u.university_id)?.name||'—')}</td><td>${esc(u.phone||'—')}</td><td>${ago(u.created_at)}</td>
+   <td>${esc(UNIS.find(x=>x.id===u.university_id)?.name||'—')}</td><td>${ago(u.created_at)}</td>
    <td><div class="acts2"><button class="btn sm g" data-act="view" data-id="${esc(u.id)}">View</button><button class="btn sm g" data-act="verify" data-id="${esc(u.id)}" data-v="${u.is_verified?0:1}">${u.is_verified?'Unverify':'Verify'}</button>${u.id===user.id?'':`<button class="btn sm ${u.is_suspended?'':'d'}" data-act="suspend" data-id="${esc(u.id)}" data-v="${u.is_suspended?0:1}">${u.is_suspended?'Unsuspend':'Suspend'}</button>`}</div></td></tr>`).join('');
-  c.innerHTML=`<div class="row" style="margin-bottom:14px"><h1 class="ah" style="margin:0">Users</h1><form id="us" role="search" style="display:flex;gap:8px"><input class="f" name="q" value="${esc(q)}" placeholder="Search by name" aria-label="Search users" style="width:220px"><button class="btn">Search</button></form></div>${tbl(['User','University','Phone','Joined','Actions'],rows)}`;
+  c.innerHTML=`<div class="row" style="margin-bottom:14px"><h1 class="ah" style="margin:0">Users</h1><form id="us" role="search" style="display:flex;gap:8px"><input class="f" name="q" value="${esc(q)}" placeholder="Search by name" aria-label="Search users" style="width:220px"><button class="btn">Search</button></form></div>${tbl(['User','University','Joined','Actions'],rows)}`;
   $('#us').onsubmit=e=>{e.preventDefault();location.hash='#/admin/users'+(e.target.q.value.trim()?'?q='+encodeURIComponent(e.target.q.value.trim()):'')};
   c.onclick=async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const id=b.dataset.id,a=b.dataset.act,u=data.find(x=>x.id===id);b.disabled=true;
     try{
       if(a==='view'){const {count}=await sb.from('listings').select('*',{count:'exact',head:true}).eq('seller_id',id);b.disabled=false;
-        await dlg(u.full_name||'Unnamed',`<p class="meta" style="margin:0">Joined ${ago(u.created_at)} · ${count??0} listing${count===1?'':'s'}</p><p style="margin:0">${esc(UNIS.find(x=>x.id===u.university_id)?.name||'No university')}${u.course?' · '+esc(u.course):''}${u.year_of_study?', year '+esc(u.year_of_study):''}</p><p style="margin:0">Phone: ${esc(u.phone||'—')}</p><p style="margin:0">${esc(u.bio||'No bio yet.')}</p>`,{ok:null});return}
+        await dlg(u.full_name||'Unnamed',`<p class="meta" style="margin:0">Joined ${ago(u.created_at)} · ${count??0} listing${count===1?'':'s'}</p><p style="margin:0">${esc(UNIS.find(x=>x.id===u.university_id)?.name||'No university')}${u.course?' · '+esc(u.course):''}${u.year_of_study?', year '+esc(u.year_of_study):''}</p><p style="margin:0">${esc(u.bio||'No bio yet.')}</p>`,{ok:null});return}
       if(a==='verify')await upd('profiles',id,{is_verified:b.dataset.v==='1'});
       if(a==='suspend'){const on=b.dataset.v==='1';
         if(on&&!await dlg('Suspend user','<p style="margin:0">They will no longer be able to post listings or send messages.</p>',{ok:'Suspend',danger:true})){b.disabled=false;return}
@@ -581,14 +581,17 @@ async function admUsers(c,p){
 }
 async function admReports(c,p){
   const st=p.get('s')||'open';
-  let q=sb.from('reports').select('id,reason,details,status,created_at,listing:listings!listing_id(id,title,status),reporter:profiles!reporter_id(full_name)').order('created_at',{ascending:false}).limit(100);
+  let q=sb.from('reports').select('id,reason,details,status,created_at,conversation_id,evidence,reported_user_id,reported:profiles!reported_user_id(full_name),listing:listings!listing_id(id,title,status),reporter:profiles!reporter_id(full_name)').order('created_at',{ascending:false}).limit(100);
   if(st!=='all')q=q.eq('status',st);const {data,error}=await q;if(error)throw error;
-  const rows=(data||[]).map(r=>`<tr><td>${r.listing?`<a href="#/listing/${esc(r.listing.id)}"><b>${esc(r.listing.title)}</b></a> ${chip(r.listing.status)}`:'<span class="meta">Listing deleted</span>'}</td>
+  const rows=(data||[]).map(r=>`<tr><td>${r.conversation_id?`<b>Chat report</b> <div class="meta">About ${esc(r.reported?.full_name||'a user')}</div>`:r.listing?`<a href="#/listing/${esc(r.listing.id)}"><b>${esc(r.listing.title)}</b></a> ${chip(r.listing.status)}`:'<span class="meta">Listing deleted</span>'}</td>
    <td><b>${esc(r.reason)}</b>${r.details?`<div class="meta">${esc(r.details)}</div>`:''}</td><td>${esc(r.reporter?.full_name||'Unknown')}</td><td>${ago(r.created_at)}</td>
-   <td>${r.status==='open'?`<div class="acts2"><button class="btn sm" data-act="resolved" data-id="${esc(r.id)}">Resolve</button><button class="btn sm g" data-act="dismissed" data-id="${esc(r.id)}">Dismiss</button></div>`:chip(r.status)}</td></tr>`).join('');
+   <td>${r.status==='open'?`<div class="acts2">${r.conversation_id?`<button class="btn sm g" data-act="evidence" data-id="${esc(r.id)}">Messages</button>${r.reported_user_id?`<button class="btn sm d" data-act="suspend" data-id="${esc(r.id)}">Suspend user</button>`:''}`:''}<button class="btn sm" data-act="resolved" data-id="${esc(r.id)}">Resolve</button><button class="btn sm g" data-act="dismissed" data-id="${esc(r.id)}">Dismiss</button></div>`:chip(r.status)}</td></tr>`).join('');
   c.innerHTML=`<div class="row" style="margin-bottom:14px"><h1 class="ah" style="margin:0">Reports</h1><label class="meta">Status <select class="f" id="fs" style="width:auto">${['open','resolved','dismissed','all'].map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select></label></div>${tbl(['Listing','Reason','Reported by','Date','Action'],rows)}`;
   $('#fs').onchange=e=>{location.hash='#/admin/reports?s='+e.target.value};
-  c.onclick=async e=>{const b=e.target.closest('button[data-act]');if(!b)return;b.disabled=true;
+  c.onclick=async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const rr=data.find(x=>x.id===b.dataset.id);
+    if(b.dataset.act==='evidence'){await dlg('Messages in the reported chat',`<div style="max-height:50vh;overflow:auto">${(rr.evidence||[]).map(m=>`<p style="margin:0 0 8px"><b>${esc(m.sender||'Unknown')}</b> <span class="meta">${ago(m.created_at)}</span><br>${m.body?esc(m.body):''}${m.image_url?(okImg(m.image_url)?` <a href="${esc(m.image_url)}" target="_blank" rel="noopener">[photo]</a>`:' [photo]'):''}</p>`).join('')||'<p>No messages.</p>'}</div>`,{ok:null});return}
+    if(b.dataset.act==='suspend'){if(!await dlg('Suspend user','<p style="margin:0">They will no longer be able to post listings or send messages.</p>',{ok:'Suspend',danger:true}))return;b.disabled=true;try{await upd('profiles',rr.reported_user_id,{is_suspended:true});toast('User suspended')}catch(ex){toast(ex.message)}b.disabled=false;return}
+    b.disabled=true;
     try{await upd('reports',b.dataset.id,{status:b.dataset.act,resolved_by:user.id,resolved_at:new Date().toISOString()});toast('Report '+b.dataset.act);admReports(c,p)}catch(ex){toast(ex.message);b.disabled=false}};
 }
 async function admContent(c){
@@ -629,7 +632,7 @@ async function admRevenue(c){
 }
 
 /* ---- Chat (Supabase Realtime: messages via postgres_changes; typing + online via broadcast/presence) ---- */
-const CH={convs:[],unread:0,open:null,rt:null,pres:null,tch:null,online:new Set(),tT:null};
+const CH={convs:[],unread:0,open:null,rt:null,pres:null,tch:null,online:new Set(),blocked:new Set(),tT:null};
 const tm=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('en-KE',{day:'numeric',month:'short'})};
 const okImg=u=>typeof u==='string'&&u.startsWith(CFG.url+'/storage/v1/object/public/chat-images/');
 const avatar=o=>`<span class="av">${o?.avatar_url&&/^https:\/\//.test(o.avatar_url)?`<img src="${esc(o.avatar_url)}" alt="">`:esc((o?.full_name||'?').trim().charAt(0).toUpperCase()||'?')}<i class="dot ${CH.online.has(o?.id)?'on':''}" data-u="${esc(o?.id)}" title="online status"></i></span>`;
@@ -644,13 +647,14 @@ async function loadConvs(){
   CH.convs=data.map(c=>({...c,other:c.buyer_id===user.id?c.seller:c.buyer,last:last[c.id],unread:unr[c.id]||0})).sort((a,b)=>new Date(b.last?.created_at||b.created_at)-new Date(a.last?.created_at||a.created_at));
 }
 const listHtml=act=>CH.convs.length?CH.convs.map(c=>`<a class="ci ${c.id===act?'on':''}" href="#/chat/${esc(c.id)}">${avatar(c.other)}<div style="min-width:0;flex:1"><div class="row2"><b class="cut">${esc(c.other?.full_name||'Student')}</b><small class="meta">${tm(c.last?.created_at||c.created_at)}</small></div><div class="meta cut">${c.last?(c.last.sender_id===user.id?'You: ':'')+(c.last.body?esc(c.last.body):'Photo'):'No messages yet'}</div>${c.listing?`<div class="meta cut" style="opacity:.75">${esc(c.listing.title)}</div>`:''}</div>${c.unread?`<span class="nb" aria-label="${c.unread} unread">${c.unread}</span>`:''}</a>`).join(''):'<div class="empty">No conversations yet.<br>Open a listing and tap Chat.</div>';
-function threadHtml(c){return `<div class="th-h"><a class="btn g ic bk" href="#/chat" aria-label="Back to messages">‹</a>${avatar(c.other)}<div><b>${esc(c.other?.full_name||'Student')}</b><div class="meta" id="cs" aria-live="polite"></div></div></div>
+function threadHtml(c){return `<div class="th-h"><a class="btn g ic bk" href="#/chat" aria-label="Back to messages">‹</a>${avatar(c.other)}<div><b>${esc(c.other?.full_name||'Student')}</b><div class="meta" id="cs" aria-live="polite"></div></div><div class="ca"><button type="button" class="btn g sm" id="cblk">Block</button><button type="button" class="btn g sm" id="crep">Report</button></div></div>
  ${c.listing?`<a class="ls" href="#/listing/${esc(c.listing.id)}"><span class="lt">${/^https?:/.test(c.listing.images?.[0]||'')?`<img src="${esc(c.listing.images[0])}" alt="">`:'📦'}</span><span><b>${esc(c.listing.title)}</b><small>${KES(c.listing.price)}</small></span></a>`:''}
  <div class="ml" id="ml" role="log" aria-live="polite"><div class="empty">Loading…</div></div>
  <p class="meta" style="margin:0;padding:6px 14px;text-align:center">Meet in a public campus spot and inspect the item before you pay.</p>
- <form class="cp" id="cf"><input type="file" id="cfile" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="btn g ic" id="catt" aria-label="Send a photo">📷</button><textarea class="f" id="cin" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Message"></textarea><button class="btn" id="csend">Send</button></form>`}
+ <div class="bnr2" id="bn" hidden><span>You blocked this person.</span><button type="button" class="btn g sm" id="cunb">Unblock</button></div><form class="cp" id="cf"><input type="file" id="cfile" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="btn g ic" id="catt" aria-label="Send a photo">📷</button><textarea class="f" id="cin" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Message"></textarea><button class="btn" id="csend">Send</button></form>`}
+async function loadBlocks(){const r=await sb.from('blocks').select('blocked_id');CH.blocked=new Set((r.data||[]).map(x=>x.blocked_id))}
 async function chatView(id){
-  await loadConvs();const conv=id&&CH.convs.find(c=>c.id===id);
+  await loadConvs();await loadBlocks();const conv=id&&CH.convs.find(c=>c.id===id);
   return `<div class="chat"><aside class="cl ${id?'hide-m':''}" id="cl" aria-label="Conversations">${listHtml(id)}</aside><section class="ct ${id?'':'hide-m'}">${conv?threadHtml(conv):`<div class="empty">${id?'Conversation not found.':'Select a conversation'}</div>`}</section></div>`;
 }
 const bub=m=>{const mine=m.sender_id===user.id;return `<div class="mg ${mine?'me':'ot'}" data-mid="${esc(m.id)}">${okImg(m.image_url)?`<a href="${esc(m.image_url)}" target="_blank" rel="noopener"><img src="${esc(m.image_url)}" alt="Photo sent in chat" loading="lazy"></a>`:''}${m.body?`<p>${esc(m.body)}</p>`:''}<span class="mt">${tm(m.created_at)}${mine?`<i class="rc ${m.read_at?'rd':''}" aria-label="${m.read_at?'Read':'Sent'}">${m.read_at?'✓✓':'✓'}</i>`:''}</span></div>`};
@@ -684,6 +688,13 @@ async function bindChat(id){
     finally{b.disabled=false;inp.focus()}};
   f.onsubmit=e=>{e.preventDefault();const body=inp.value.trim();if(body)send({body})};
   $('#catt').onclick=()=>$('#cfile').click();$('#cfile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)send({file})};
+  const other=conv.other,ui=()=>{const b=CH.blocked.has(other?.id);f.hidden=b;$('#bn').hidden=!b;$('#cblk').hidden=b};ui();
+  $('#cblk').onclick=async()=>{const r=await dlg('Block '+(other?.full_name||'this person')+'?','<p style="margin:0">Neither of you will be able to send messages in this chat. You can unblock them at any time.</p>',{ok:'Block',danger:true});if(!r)return;
+    const {error}=await sb.from('blocks').insert({blocker_id:user.id,blocked_id:other.id});if(error&&error.code!=='23505')return toast('Could not block. Try again.');CH.blocked.add(other.id);ui();toast('Blocked')};
+  $('#cunb').onclick=async()=>{const {error}=await sb.from('blocks').delete().eq('blocker_id',user.id).eq('blocked_id',other.id);if(error)return toast('Could not unblock');CH.blocked.delete(other.id);ui();toast('Unblocked')};
+  $('#crep').onclick=async()=>{const r=await dlg('Report this chat',`<label>Reason<select class="f" name="reason" required><option value="">Choose a reason</option>${['Harassment or abuse','Scam or fraud','Spam','Inappropriate photos','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Details (optional)<textarea class="f" name="details" maxlength="500"></textarea></label><label class="ck"><input type="checkbox" name="blockToo" checked> Also block this person</label><p class="meta" style="margin:0">Our moderators will see the last 30 messages of this chat.</p>`,{ok:'Send report'});
+    if(!r)return;const {error}=await sb.rpc('report_conversation',{p_conversation:id,p_reason:r.reason,p_details:(r.details||'').trim()||null});if(error)return toast(error.message);toast('Report sent. Thank you.');
+    if(r.blockToo&&!CH.blocked.has(other.id)){const b=await sb.from('blocks').insert({blocker_id:user.id,blocked_id:other.id});if(!b.error){CH.blocked.add(other.id);ui()}}};
 }
 function onMsg(m){
   if(CH.open&&m.conversation_id===CH.open.id){appendMsg(m);if(m.sender_id!==user.id)markRead(m.conversation_id);return}
@@ -696,7 +707,14 @@ function startChat(){if(!sb||!user||CH.rt)return;
   CH.pres=sb.channel('online',{config:{presence:{key:user.id}}});
   CH.pres.on('presence',{event:'sync'},()=>{CH.online=new Set(Object.keys(CH.pres.presenceState()));paintOnline()}).subscribe(s=>{if(s==='SUBSCRIBED')CH.pres.track({at:Date.now()})});
   refreshBadge()}
-function stopChat(){if(sb){if(CH.rt)sb.removeChannel(CH.rt);if(CH.pres)sb.removeChannel(CH.pres)}leaveThread();CH.rt=CH.pres=null;CH.unread=0;CH.convs=[];CH.online=new Set()}
+function stopChat(){if(sb){if(CH.rt)sb.removeChannel(CH.rt);if(CH.pres)sb.removeChannel(CH.pres)}leaveThread();CH.rt=CH.pres=null;CH.unread=0;CH.convs=[];CH.online=new Set();CH.blocked=new Set()}
+async function contact(id,mode){
+  if(!user){location.hash='#/auth?next='+encodeURIComponent('/listing/'+id);return}
+  const w=mode==='wa'?window.open('about:blank','_blank'):null;
+  const {data,error}=await sb.rpc('listing_contact',{p_listing:id}),num=String(data||'').replace(/\D/g,'');
+  if(error||!num){w?.close();toast(error?error.message:'This seller has not shared a number. Try Chat instead.');return}
+  const url=mode==='wa'?'https://wa.me/'+num+'?text='+encodeURIComponent('Hi, is "'+(window.__l?.title||'your item')+'" still available on Campus Marketplace?'):'tel:+'+num;
+  w?(w.location.href=url):(location.href=url)}
 async function chat(id){
   if(!sb)return toast('Chat needs Supabase to be connected');
   if(!user){location.hash='#/auth?next='+encodeURIComponent('/listing/'+id);return}
