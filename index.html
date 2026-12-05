@@ -361,13 +361,7 @@ function authModal(mode='in',page=false,next='/'){
   <input class="f" name="pw" type="password" placeholder="Password (min 8 characters)" minlength="8" required autocomplete="${mode==='in'?'current-password':'new-password'}">
   <div class="err" id="ae"></div><button class="btn">${mode==='in'?'Sign in':'Sign up'}</button>
   <button type="button" class="btn g" id="gg">Continue with Google</button>
-  ${mode==='in'?'<a href="#" id="fp" class="meta">Forgot password?</a>':''
-  if (!tsToken) return ae.textContent = "Please complete the security check, then click Forgot password.";
-await sb.auth.resetPasswordForEmail(em, {
-  redirectTo: location.origin + location.pathname,
-  captchaToken: tsToken
-});
-resetTurnstile();}
+  ${mode==='in'?'<a href="#" id="fp" class="meta">Forgot password?</a>':''}
   <a href="#" id="sw" class="meta">${mode==='in'?'New here? Create an account':'Have an account? Sign in'}</a></form></div>`;
   if(page){$('#app').innerHTML=html.replace('class="modal" onclick="if(event.target===this)this.remove()"','class="authpg"')}else $('#modal').innerHTML=html;
   $('#sw').onclick=e=>{e.preventDefault();authModal(mode==='in'?'up':'in',page,next)};
